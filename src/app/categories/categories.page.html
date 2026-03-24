@@ -1,0 +1,78 @@
+<ion-header [translucent]="true">
+  <ion-toolbar class="topbar">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tasks"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Gestor de categorias</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="categories-content">
+
+  <ion-card class="section-card">
+    <ion-card-header>
+      <ion-card-title>Nueva categoria</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-item lines="none" class="field-item">
+        <ion-input
+          label="Nombre"
+          labelPlacement="stacked"
+          placeholder="Ej. Trabajo"
+          [(ngModel)]="newCategoryName"
+          (keyup.enter)="createCategory()"
+        ></ion-input>
+      </ion-item>
+      <ion-button color="tertiary" expand="block" (click)="createCategory()" [disabled]="!newCategoryName.trim()">
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        Crear categoria
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card class="section-card">
+    <ion-card-header>
+      <ion-card-title>Categorias guardadas</ion-card-title>
+    </ion-card-header>
+
+    <ng-container *ngIf="categories$ | async as categories">
+      <ion-list inset="false" lines="none" *ngIf="categories.length > 0; else emptyCategories">
+        <ion-item class="category-item" *ngFor="let category of categories; trackBy: trackByCategoryId">
+          <ng-container *ngIf="editingCategoryId !== category.id; else editMode">
+            <ion-icon slot="start" color="primary" name="pricetag-outline"></ion-icon>
+            <ion-label>{{ category.name }}</ion-label>
+            <ion-button fill="clear" color="medium" (click)="startEdit(category)">
+              <ion-icon slot="start" name="create-outline"></ion-icon>
+              Editar
+            </ion-button>
+            <ion-button fill="clear" color="danger" (click)="deleteCategory(category.id)">
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Eliminar
+            </ion-button>
+          </ng-container>
+
+          <ng-template #editMode>
+            <ion-item lines="none" class="field-item editor-field">
+              <ion-input
+                label="Editar"
+                labelPlacement="stacked"
+                [(ngModel)]="editingCategoryName"
+                (keyup.enter)="saveEdit()"
+              ></ion-input>
+            </ion-item>
+            <ion-button fill="clear" color="primary" (click)="saveEdit()">Guardar</ion-button>
+            <ion-button fill="clear" color="medium" (click)="cancelEdit()">Cancelar</ion-button>
+          </ng-template>
+        </ion-item>
+      </ion-list>
+    </ng-container>
+  </ion-card>
+
+  <ng-template #emptyCategories>
+    <div class="empty-state">
+      <ion-icon name="folder-open-outline"></ion-icon>
+      <h3>Aun no hay categorias</h3>
+      <p>Crea una categoria para organizar mejor tus tareas.</p>
+    </div>
+  </ng-template>
+</ion-content>

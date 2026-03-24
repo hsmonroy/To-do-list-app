@@ -1,0 +1,164 @@
+<ion-header [translucent]="true">
+  <ion-toolbar class="topbar">
+    <ion-title>Lista de tareas</ion-title>
+    <ion-buttons slot="end">
+      <ion-button *ngIf="categoryCreationEnabled$ | async" routerLink="/categories">
+        <ion-icon slot="start" name="grid-outline"></ion-icon>
+        Categorias
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="tasks-content">
+
+  <section class="stats-grid">
+    <ion-card class="metric-card">
+      <ion-card-content>
+        <ion-icon name="list-outline"></ion-icon>
+        <p>Total</p>
+        <h3>{{ totalTasksCount$ | async }}</h3>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="metric-card">
+      <ion-card-content>
+        <ion-icon name="time-outline"></ion-icon>
+        <p>Pendientes</p>
+        <h3>{{ pendingTasksCount$ | async }}</h3>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="metric-card">
+      <ion-card-content>
+        <ion-icon name="checkmark-done-outline"></ion-icon>
+        <p>Completadas</p>
+        <h3>{{ completedTasksCount$ | async }}</h3>
+      </ion-card-content>
+    </ion-card>
+  </section>
+
+  <section class="composer-grid">
+    <ion-card class="section-card">
+      <ion-card-header>
+        <ion-card-title>Nueva tarea</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item lines="none" class="field-item">
+          <ion-input
+            label="Titulo"
+            labelPlacement="stacked"
+            placeholder="Ej. Revisar pendientes"
+            [(ngModel)]="newTaskTitle"
+            (keyup.enter)="addTask()"
+          ></ion-input>
+        </ion-item>
+
+        <ion-item lines="none" class="field-item">
+          <ion-select
+            label="Categoria"
+            labelPlacement="stacked"
+            interface="popover"
+            [(ngModel)]="newTaskCategoryId"
+          >
+            <ion-select-option [value]="null">Sin categoria</ion-select-option>
+            <ion-select-option *ngFor="let category of categories$ | async" [value]="category.id">
+              {{ category.name }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-button color="tertiary" expand="block" (click)="addTask()" [disabled]="!newTaskTitle.trim()">
+          <ion-icon slot="start" name="add-outline"></ion-icon>
+          Agregar tarea
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="section-card">
+      <ion-card-header>
+        <ion-card-title>Filtros</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item lines="none" class="field-item">
+          <ion-input
+            label="Buscar"
+            labelPlacement="stacked"
+            placeholder="Filtrar por titulo"
+            [ngModel]="searchTerm"
+            (ngModelChange)="setSearchTerm($event)"
+          ></ion-input>
+          <ion-button *ngIf="searchTerm" fill="clear" color="medium" (click)="clearSearch()">
+            Limpiar
+          </ion-button>
+        </ion-item>
+
+        <div class="chip-wrap">
+          <ion-chip
+            [outline]="selectedCategoryId !== 'all'"
+            [color]="selectedCategoryId === 'all' ? 'primary' : 'medium'"
+            (click)="setFilterCategory('all')"
+          >
+            <ion-label>Todas</ion-label>
+          </ion-chip>
+
+          <ion-chip
+            [outline]="selectedCategoryId !== 'none'"
+            [color]="selectedCategoryId === 'none' ? 'primary' : 'medium'"
+            (click)="setFilterCategory('none')"
+          >
+            <ion-label>Sin categoria</ion-label>
+          </ion-chip>
+
+          <ion-chip
+            *ngFor="let category of categories$ | async"
+            [outline]="selectedCategoryId !== category.id"
+            [color]="selectedCategoryId === category.id ? 'primary' : 'medium'"
+            (click)="setFilterCategory(category.id)"
+          >
+            <ion-label>{{ category.name }}</ion-label>
+          </ion-chip>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </section>
+
+  <ng-container *ngIf="categories$ | async as categories">
+    <ion-card class="section-card list-card">
+      <ion-card-header>
+        <ion-card-title>Tareas</ion-card-title>
+      </ion-card-header>
+
+      <ng-container *ngIf="filteredTasks$ | async as filteredTasks">
+        <ion-list inset="false" lines="none" *ngIf="filteredTasks.length > 0; else emptyState">
+          <ion-item-sliding *ngFor="let task of filteredTasks; trackBy: trackByTaskId">
+            <ion-item class="task-item">
+              <ion-checkbox
+                slot="start"
+                [checked]="task.completed"
+                (ionChange)="onTaskChecked(task.id, $event.detail.checked)"
+              ></ion-checkbox>
+
+              <ion-label>
+                <h2 [class.completed]="task.completed">{{ task.title }}</h2>
+                <p>{{ getCategoryName(task, categories) }}</p>
+              </ion-label>
+
+              <ion-button fill="clear" color="danger" (click)="deleteTask(task.id)">
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
+            </ion-item>
+          </ion-item-sliding>
+        </ion-list>
+      </ng-container>
+    </ion-card>
+  </ng-container>
+
+  <ng-template #emptyState>
+    <div class="empty-state">
+      <ion-icon name="sparkles-outline"></ion-icon>
+      <h3>No hay tareas para mostrar</h3>
+      <p>Agrega una nueva tarea o ajusta los filtros.</p>
+    </div>
+  </ng-template>
+</ion-content>
